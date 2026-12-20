@@ -71,6 +71,34 @@ class GanomedeStatistics extends ApiClient
         .error(deferred.reject);
         return deferred;
     }
+
+    // Bounded alternative to getArchive(), computed by the server.
+    // {
+    //   "stats": {
+    //     "victories", "defeats",
+    //     "weekVictories", "weekDefeats",
+    //     "monthVictories", "monthDefeats": Int
+    //   };
+    //   "rankHistory": Array<Int>;          // at most 100 sampled newRank values, positive, oldest first
+    //   "recentGames": GanomedeGameArchive; // at most 50 latest games, oldest first
+    // }
+    public function getSummary(username:String):Promise {
+        var deferred:Deferred = new Deferred();
+        ajaxGetData(makePath(username, "summary"))
+        .then(function(obj:Object):Void {
+            if (obj.stats == null || obj.rankHistory == null || obj.recentGames == null) {
+                deferred.reject(new ApiError(AjaxError.IO_ERROR));
+                return;
+            }
+            deferred.resolve({
+                stats: obj.stats,
+                rankHistory: obj.rankHistory,
+                recentGames: GanomedeGameArchive.fromJSON(obj.recentGames)
+            });
+        })
+        .error(deferred.reject);
+        return deferred;
+    }
 }
 
 // vim: sw=4:ts=4:et:
